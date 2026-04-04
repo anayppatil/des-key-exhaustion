@@ -5,7 +5,6 @@ def rekey(key):
     return key ^ random.randint(1, 2**16)
 
 def iteration_delay():
-    # Adjusted for realistic GUI demonstration time (~13s delay for 65k keys)
     time.sleep(0.0002)
 
 class RateLimiter:

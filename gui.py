@@ -15,7 +15,6 @@ class GUI:
     def __init__(self, root):
         self.root = root
         
-        # Dark Mode Styling Colors
         bg_col = "#1E1E1E"
         fg_col = "#E0E0E0"
         btn_bg = "#0052CC" 
@@ -26,12 +25,12 @@ class GUI:
         root.geometry("750x850") 
         root.configure(bg=bg_col)
         
-        # Test Case Configuration
         self.pt = 0x5345435552494E47 # 'SECURING'
         self.rounds = 4
 
         self.ct = None
         self.key = None
+        self.active_scheme = "DES"
         
         self.last_attack_time = 0.0
         self.last_aes_time = 0.0
@@ -40,7 +39,6 @@ class GUI:
         title_label = tk.Label(root, text="Cryptographic Benchmarking Dashboard", font=("Helvetica", 18, "bold"), bg=bg_col, fg=accent_col)
         title_label.pack(pady=15)
 
-        # Config Panel
         config_frame = tk.Frame(root, bg=bg_col)
         config_frame.pack(pady=5)
         
@@ -49,7 +47,6 @@ class GUI:
         bits_spinbox = tk.Spinbox(config_frame, from_=8, to_=24, textvariable=self.n_bits_var, width=5, font=("Helvetica", 12))
         bits_spinbox.grid(row=0, column=1)
 
-        # Control Panel
         self.control_frame = tk.Frame(root, bg=bg_col)
         self.control_frame.pack(pady=10)
         
@@ -65,7 +62,6 @@ class GUI:
         tk.Button(self.control_frame, text="Run 25 Automated Tests", command=self.tests, width=25, bg="#5C2D91", fg=btn_fg, font=btn_font, pady=5).grid(row=2, column=0, padx=15, pady=10)
         tk.Button(self.control_frame, text="Show Evaluation Graphs", command=self.show_graphs, width=25, bg="#005A9E", fg=btn_fg, font=btn_font, pady=5).grid(row=2, column=1, padx=15, pady=10)
 
-        # Defences Panel
         self.defences_frame = tk.Frame(root, bg=bg_col)
         self.defences_frame.pack(pady=5)
         
@@ -77,13 +73,11 @@ class GUI:
         tk.Checkbutton(self.defences_frame, text="Iteration Delay", variable=self.use_delay, bg=bg_col, fg=accent_col, selectcolor=btn_bg, font=("Helvetica", 11)).grid(row=0, column=1, padx=10)
         tk.Checkbutton(self.defences_frame, text="Live Key Rotation", variable=self.use_rekey, bg=bg_col, fg=accent_col, selectcolor=btn_bg, font=("Helvetica", 11)).grid(row=0, column=2, padx=10)
 
-        # Active Info Section
         info_frame = tk.Frame(root, bg=bg_col)
         info_frame.pack(pady=5, fill=tk.X, padx=20)
         self.key_label = tk.Label(info_frame, text="Current Key: N/A", font=("Consolas", 14, "bold"), bg=bg_col, fg="#FFB900")
         self.key_label.pack()
 
-        # Progress / Metrics Section
         metrics_frame = tk.Frame(root, bg=bg_col)
         metrics_frame.pack(pady=10, fill=tk.X, padx=20)
         
@@ -100,11 +94,9 @@ class GUI:
         self.speed_label = tk.Label(metrics_frame, text="Speed: N/A", bg=bg_col, fg="gray", font=("Helvetica", 10))
         self.speed_label.pack(anchor="e")
 
-        # Status Label
         self.status = tk.Label(root, text="STATUS: PENDING", font=("Helvetica", 14, "bold"), bg=bg_col, fg="gray")
         self.status.pack(pady=5)
 
-        # Log Console
         log_label = tk.Label(root, text="Event Logs:", bg=bg_col, fg=fg_col, font=("Helvetica", 11, "bold"))
         log_label.pack(anchor="w", padx=20)
         
@@ -161,6 +153,7 @@ class GUI:
         val = random.randint(0, (1 << n_bits) - 1)
         self.key = create_des_key(val, n_bits)
         self.ct = des_encrypt_block(self.pt, self.key, self.rounds)
+        self.active_scheme = "DES"
         
         self.key_label.config(text=f"Current Key (DES Vulnerable): {self.format_key_hex(self.key)}")
         self.attack_btn.config(text=f"Run Attack (DES-{n_bits} bit)")
@@ -214,6 +207,7 @@ class GUI:
         self.ct = triple_des_encrypt(self.pt, k1, k2, k3)
         elapsed = time.time() - start_time
         self.last_3des_time = elapsed
+        self.active_scheme = "3DES"
         
         self.key_label.config(text="Current Key: [3DES - Hidden]")
         self.write(f"[*] Triple DES applied. Latency Overhead: {elapsed:.6f}s")
@@ -226,6 +220,7 @@ class GUI:
         start_time = time.time()
         self.ct = aes_encrypt(self.pt, aes_key)
         self.last_aes_time = time.time() - start_time
+        self.active_scheme = "AES"
         
         self.key_label.config(text="Current Key: [AES-256 - Hidden]")
         self.write(f"[*] AES-256 Prevention Pipeline applied.")
@@ -239,12 +234,22 @@ class GUI:
         self.root.update()
         
         n_bits = self.n_bits_var.get()
-        rate = run_tests(n=25, bits=n_bits)
+        use_rate_limit = self.use_rate_limit.get()
+        use_delay = self.use_delay.get()
+        
+        rate = run_tests(n=25, bits=n_bits, scheme=self.active_scheme, 
+                         use_rate_limit=use_rate_limit, use_delay=use_delay)
         
         self.write(f"    Test Battery Output -> Attack success rate: {rate:.2f}%")
         if rate >= 90:
             self.write("    [!] Requirement Match: Probability > 90% Before Prevention")
             self.status.config(text=f"VULNERABLE: {rate:.2f}% CRACKED", fg="red")
+        else:
+            self.write(f"    [!] Resistance Confirmed: Only {rate:.2f}% CRACKED")
+            if rate == 0:
+                self.status.config(text=f"SECURE: 0.00% CRACKED", fg="green")
+            else:
+                self.status.config(text=f"MODERATE: {rate:.2f}% CRACKED", fg="orange")
             
         self.set_buttons_state("normal")
 
@@ -252,10 +257,8 @@ class GUI:
     def show_graphs(self):
         self.write("[*] Generating Analytical Graph Views externally...")
         
-        # 1. Attack success across approaches
         graphs.success_rate_graph(100, 0, 0) 
 
-        # 2. Key Space Exponential Run Times
         data = {
             10: 0.05,
             12: 0.19,
@@ -266,10 +269,8 @@ class GUI:
         }
         graphs.time_vs_keysize(data)
 
-        # 3. Comparison across different solutions
         graphs.confidentiality_graph()
 
-        # 4. Prevention effectiveness comparison
         graphs.prevention_effectiveness()
 
         # 5. Resource usage (time/memory)
@@ -279,7 +280,6 @@ class GUI:
         
         graphs.resource_usage(des_t, tdes_t, aes_t)
 
-        # 6. Security improvement percentage
         graphs.security_improvement()
 
 if __name__ == "__main__":

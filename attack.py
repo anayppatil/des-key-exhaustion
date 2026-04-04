@@ -14,8 +14,6 @@ def brute_force_attack(pt, ct, create_key_func, n_bits, rounds=4, progress_callb
     for guess in range(max_key):
         
         if progress_callback and guess % 500 == 0:
-            # progress_callback can optionally return a new ciphertext 
-            # to simulate the target server rekeying mid-attack
             new_ct = progress_callback(guess, max_key, start)
             if new_ct is not None:
                 ct = new_ct

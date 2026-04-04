@@ -24,7 +24,6 @@ def time_vs_keysize(data_dict):
     plt.plot(keys, times, marker="o", linestyle='-', color='b')
     plt.fill_between(keys, times, color='b', alpha=0.1)
     
-    # Adding theoretical extrapolation
     x_theoretical = np.linspace(min(keys), max(keys) + 4, 50)
     y_theoretical = times[0] * (2 ** (x_theoretical - keys[0]))
     plt.plot(x_theoretical, y_theoretical, 'r--', label='Theoretical Exponential Growth (O(2^n))')
@@ -39,7 +38,6 @@ def time_vs_keysize(data_dict):
 
 def confidentiality_graph():
     labels = ["DES", "3DES", "AES"]
-    # Hypothetical scores out of 10 for Confidentiality, Integrity, Auth
     conf = [3, 7, 10]
     integ = [4, 6, 9]
     auth = [4, 6, 9]
@@ -80,13 +78,11 @@ def prevention_effectiveness():
 
 def resource_usage(des_time, triple_des_time, aes_time):
     labels = ["DES", "3DES", "AES"]
-    # Ensure times are valid even if not tested yet
     exec_time = [
         max(des_time, 0.001), 
         max(triple_des_time, 0.003), 
         max(aes_time, 0.001)
     ]
-    # Memory footprints (theoretical relative metric for block ciphers):
     memory = [1.2, 3.6, 2.1] 
 
     x = np.arange(len(labels))
@@ -118,7 +114,6 @@ def security_improvement():
     improvement_factors = [1, 2**56, 2**200]
     
     plt.figure(figsize=(9, 6))
-    # We use a horizontal bar chart
     y_pos = np.arange(len(labels))
     plt.barh(y_pos, improvement_factors, align='center', color=['gray', 'orange', 'green'])
     plt.yticks(y_pos, labels)
